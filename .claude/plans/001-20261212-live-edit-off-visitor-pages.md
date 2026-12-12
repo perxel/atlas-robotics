@@ -1,6 +1,6 @@
 # 001: Live editing off visitors' pages (Comtest's edit-state + lazy pattern)
 
-Written: 2026-12-12. Status: Draft
+Written: 2026-12-12. Status: Approved 2026-12-12
 Depends on: none (needs branch `chore/comtest-lessons` merged to `main` first: tinacms 3.15.2 + `@tinacms/cli` 4.0.5, see Pre-flight)
 Related: perxel-nextjs skill `references/tinacms.md` §6 ("On a static export with server-component sections") and `references/tinacms-recipes.md` §5 item 17 (the Comtest version of this change)
 
@@ -79,7 +79,7 @@ Pages to check, every enabled locale (`en`, `vi`, `zh`; URL segments from `lib/r
 
 - Git: worktree `../atlas-robotics-001`, branch `feat/live-edit-lazy`, one commit per step, never push, merge or deploy.
 - Stop rule: drop the refactor if the home page's removable JS is under 15 KB brotli (Decision rules, first row).
-- Status stays Draft until the owner says "approve plan 001".
+- Approved by the owner on 2026-12-12.
 
 ## Run log
 
