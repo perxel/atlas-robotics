@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Tailwind v4 scans every committed file for class names. The Tina schema's
+   help text and the .claude/ docs are prose, so a word that is also a
+   utility name ("outline", "hidden") would ship an unused CSS rule
+   (seen on the Comtest landing). */
+@source not "../tina";
+@source not "../.claude";
+
 :root {
   /* Creamy pastel palette — deliberately fixed (no OS dark-mode switching)
      so header/footer/body always render as one consistent theme. */
