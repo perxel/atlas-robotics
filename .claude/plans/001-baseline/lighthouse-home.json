@@ -1,0 +1,28 @@
+{
+  "score": 0.77,
+  "tbtMs": 679,
+  "bootupMs": 138.27200000000062,
+  "lcpMs": 3140.652,
+  "fcpMs": 948.163,
+  "bootupItems": [
+    {
+      "url": "Unattributable",
+      "total": 861.456000000004,
+      "scripting": 5.255999999999999,
+      "scriptParseCompile": 0
+    },
+    {
+      "url": "http://localhost:3100/",
+      "total": 134.11999999999998,
+      "scripting": 13.715999999999994,
+      "scriptParseCompile": 11.267999999999999
+    },
+    {
+      "url": "http://localhost:3100/_next/static/chunks/846-ab97d2b95cb75d69.js",
+      "total": 111.49200000000063,
+      "scripting": 97.22400000000064,
+      "scriptParseCompile": 10.807999999999998
+    }
+  ],
+  "lighthouseVersion": "12.8.2"
+}

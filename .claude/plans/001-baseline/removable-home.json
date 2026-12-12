@@ -1,0 +1,232 @@
+{
+  "url": "http://localhost:3100/",
+  "totalBrotli": 164515,
+  "removableBrotli": 0,
+  "rows": [
+    {
+      "chunk": "/_next/static/chunks/2528dbef-0b5eb229f2a05222.js",
+      "raw": 201108,
+      "br": 54082,
+      "allRemovable": false,
+      "sources": [
+        "next"
+      ]
+    },
+    {
+      "chunk": "/_next/static/chunks/846-ab97d2b95cb75d69.js",
+      "raw": 239012,
+      "br": 52974,
+      "allRemovable": false,
+      "sources": [
+        "../../../src/client/components/render-from-template-context.tsx",
+        "../../../../../src/shared/lib/router/utils/remove-trailing-slash.ts",
+        "next",
+        "../../../../src/client/components/instant-validation/impl.browser.tsx",
+        "../../../src/client/components/app-router-headers.ts",
+        "../../../src/client/components/redirect-status-code.ts",
+        "../../../../../src/client/components/router-reducer/reducers/restore-reducer.ts",
+        "../../../../src/shared/lib/segment-cache/segment-value-encoding.ts",
+        "../../../../../src/shared/lib/router/utils/interception-routes.ts",
+        "../../../src/client/components/server-async-storage.browser.ts",
+        "../../../src/client/components/unstable-rethrow.browser.ts",
+        "../../../../../src/shared/lib/router/utils/app-paths.ts",
+        "../../../src/shared/lib/invariant-error.ts",
+        "../../../../src/client/components/segment-cache/vary-path.ts",
+        "../../src/client/has-base-path.ts",
+        "../../../src/client/components/app-router.tsx",
+        "../../../src/client/components/readonly-url-search-params.ts",
+        "../../../src/client/components/navigation-untracked.ts",
+        "../../../src/client/components/match-segments.ts",
+        "../../src/client/navigation-build-id.ts",
+        "../../src/client/remove-base-path.ts",
+        "../../src/client/register-deployment-id-global.ts",
+        "../../../../src/client/components/segment-cache/fetch.ts",
+        "../../../../src/client/components/router-reducer/router-reducer.ts",
+        "../../../../src/client/components/segment-cache/cache.ts",
+        "../../../src/client/components/app-router-utils.ts",
+        "../../../src/client/components/nav-failure-handler.ts",
+        "../../src/client/add-base-path.ts",
+        "../../../../src/shared/lib/lazy-dynamic/bailout-to-csr.ts",
+        "../../../src/client/lib/javascript-url.ts",
+        "../../../src/client/components/handle-isr-error.tsx",
+        "../../../src/shared/lib/head-manager-context.shared-runtime.ts",
+        "../../../src/shared/lib/action-revalidation-kind.ts",
+        "../../src/client/app-index.tsx",
+        "../../../src/shared/lib/encode-uri-path.ts",
+        "../../../src/client/components/redirect-boundary.tsx",
+        "../../../src/client/components/error-boundary.tsx",
+        "../../../../src/client/components/http-access-fallback/http-access-fallback.ts",
+        "../../../../src/client/components/errors/graceful-degrade-boundary.tsx",
+        "../../src/client/set-attributes-from-props.ts"
+      ]
+    },
+    {
+      "chunk": "/_next/static/chunks/main-app-eaecaad24f13b25e.js",
+      "raw": 522,
+      "br": 239,
+      "allRemovable": false,
+      "sources": [
+        "next",
+        "?b8ba"
+      ]
+    },
+    {
+      "chunk": "/_next/static/chunks/733-707c09dd8ccb7dbd.js",
+      "raw": 8689,
+      "br": 3179,
+      "allRemovable": false,
+      "sources": [
+        "../../../src/shared/lib/utils.ts",
+        "../../../../../src/shared/lib/router/utils/is-local-url.ts",
+        "../../../../../src/shared/lib/router/utils/format-url.ts",
+        "../../../../../src/shared/lib/router/utils/querystring.ts",
+        "../../src/client/use-merged-ref.ts",
+        "../../../src/client/app-dir/link.tsx"
+      ]
+    },
+    {
+      "chunk": "/_next/static/chunks/61-36dd55ce26b88221.js",
+      "raw": 14965,
+      "br": 5026,
+      "allRemovable": false,
+      "sources": [
+        "../../../src/shared/lib/router-context.shared-runtime.ts",
+        "../../../src/shared/lib/image-external.tsx",
+        "../../../src/shared/lib/side-effect.tsx",
+        "../../../src/shared/lib/get-img-props.ts",
+        "../../../src/shared/lib/image-blur-svg.ts",
+        "../../../src/shared/lib/head.tsx",
+        "../../../src/shared/lib/image-config-context.shared-runtime.ts",
+        "next",
+        "../../../src/shared/lib/image-loader.ts",
+        "../../../src/shared/lib/find-closest-quality.ts",
+        "../../src/client/image-component.tsx",
+        "../../../src/shared/lib/image-config.ts"
+      ]
+    },
+    {
+      "chunk": "/_next/static/chunks/284-bc297cdf303b87d5.js",
+      "raw": 11732,
+      "br": 3295,
+      "allRemovable": false,
+      "sources": [
+        "@tinacms/bridge",
+        "tinacms",
+        "next",
+        "@tinacms/mdx"
+      ]
+    },
+    {
+      "chunk": "/_next/static/chunks/384-5ce2bbfe10cd7a79.js",
+      "raw": 10721,
+      "br": 3214,
+      "allRemovable": false,
+      "sources": [
+        "cms/collection/internal/in-locale.ts",
+        "cms/collection/internal/sort-items.ts",
+        "cms/collection/internal/resolve-by-slug.ts",
+        "cms/collection/internal/resolve-cross-locale-alternates.ts",
+        "cms/collection/internal/get-related-entries.ts",
+        "cms/collection/internal/collection-path.ts",
+        "cms/collection/internal/collection-for-segment.ts",
+        "cms/collection/internal/translate-collection-path.ts",
+        "cms/collection/internal/resolve-pages-document-url.ts",
+        "cms/collection/CollectionService.ts",
+        "cms/collection/index.ts",
+        "cms/taxonomy/internal/filter-by-term.ts",
+        "cms/taxonomy/internal/resolve-cross-locale-alternates.ts",
+        "cms/taxonomy/TaxonomyService.ts",
+        "cms/taxonomy/define-taxonomy.ts",
+        "cms/taxonomy/index.ts",
+        "cms/multilingual/internal/resolve-switcher-entries.ts",
+        "cms/multilingual/MultilingualService.ts",
+        "lib/registry.ts",
+        "cms/multilingual/translate-text.ts",
+        "cms/seo/dashboard/createSeoDashboardScreen.tsx",
+        "cms/seo/breadcrumb/build-breadcrumb-json-ld.ts",
+        "cms/seo/require-in-production.ts",
+        "cms/seo/site-url.ts",
+        "cms/seo/index.ts",
+        "cms/pagination.ts"
+      ]
+    },
+    {
+      "chunk": "/_next/static/chunks/564-b9cbc600ed472f2f.js",
+      "raw": 1816,
+      "br": 850,
+      "allRemovable": false,
+      "sources": [
+        "cms/multilingual/dashboard/createTranslationDashboardScreen.tsx",
+        "cms/multilingual/index.ts",
+        "components/Breadcrumb.tsx",
+        "components/CoverMedia.tsx"
+      ]
+    },
+    {
+      "chunk": "/_next/static/chunks/858-7bcadb115318af71.js",
+      "raw": 22270,
+      "br": 4623,
+      "allRemovable": false,
+      "sources": [
+        "components/blocks/Hero.tsx",
+        "components/blocks/MediaGalleryBlock.tsx",
+        "components/blocks/RichTextBlock.tsx",
+        "components/blocks/Cta.tsx",
+        "components/blocks/FeatureGrid.tsx",
+        "components/blocks/NewsletterForm.tsx",
+        "components/blocks/Newsletter.tsx",
+        "components/blocks/FeaturedBlogPosts.tsx",
+        "components/blocks/ContactForm.tsx",
+        "components/blocks/ContactFormBlock.tsx",
+        "components/Pagination.tsx",
+        "components/blocks/BlogListingBlock.tsx",
+        "components/blocks/ProductListingBlock.tsx",
+        "components/blocks/BlocksRenderer.tsx",
+        "components/pages/PageView.tsx"
+      ]
+    },
+    {
+      "chunk": "/_next/static/chunks/app/global-error-a7e697ef3ff9084d.js",
+      "raw": 646,
+      "br": 401,
+      "allRemovable": false,
+      "sources": [
+        "app/global-error.tsx",
+        ""
+      ]
+    },
+    {
+      "chunk": "/_next/static/chunks/polyfills-42372ed130431b0a.js",
+      "raw": 112594,
+      "br": 35158,
+      "allRemovable": false,
+      "sources": []
+    },
+    {
+      "chunk": "/_next/static/chunks/webpack-f15424de25feca56.js",
+      "raw": 3217,
+      "br": 1474,
+      "allRemovable": false,
+      "sources": [
+        "webpack/bootstrap",
+        "webpack/runtime/chunk loaded",
+        "webpack/runtime/compat get default export",
+        "webpack/runtime/create fake namespace object",
+        "webpack/runtime/define property getters",
+        "webpack/runtime/ensure chunk",
+        "webpack/runtime/get javascript chunk filename",
+        "webpack/runtime/get mini-css chunk filename",
+        "webpack/runtime/hasOwnProperty shorthand",
+        "webpack/runtime/load script",
+        "webpack/runtime/make namespace object",
+        "webpack/runtime/trusted types policy",
+        "webpack/runtime/trusted types script url",
+        "webpack/runtime/publicPath",
+        "webpack/runtime/jsonp chunk loading",
+        "webpack/before-startup",
+        "webpack/startup",
+        "webpack/after-startup"
+      ]
+    }
+  ]
+}

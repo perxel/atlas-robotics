@@ -1,6 +1,6 @@
 # 001: Live editing off visitors' pages (Comtest's edit-state + lazy pattern)
 
-Written: 2026-12-12. Status: Approved 2026-12-12
+Written: 2026-12-12. Status: Dropped (gain too small: home removable JS ~6.2 KB brotli, ~9.9 KB generous, vs 15 KB stop line; Tina/blocks chunks below Lighthouse bootup threshold)
 Depends on: none (needs branch `chore/comtest-lessons` merged to `main` first: tinacms 3.15.2 + `@tinacms/cli` 4.0.5, see Pre-flight)
 Related: perxel-nextjs skill `references/tinacms.md` §6 ("On a static export with server-component sections") and `references/tinacms-recipes.md` §5 item 17 (the Comtest version of this change)
 
@@ -83,20 +83,28 @@ Pages to check, every enabled locale (`en`, `vi`, `zh`; URL segments from `lib/r
 
 ## Run log
 
-- [ ] Pre-flight
-- [ ] 1 Baseline
-- [ ] 2 Server-safe tinaField
-- [ ] 3 Blocks on the server
-- [ ] 4 Edit-state wrapper
-- [ ] 5 Split the three views
-- [ ] 6 Checks
-- [ ] 7 Docs
+- [x] Pre-flight (tinacms ^3.15.2 + patch on main, worktree created, pnpm install ok)
+- [x] 1 Baseline (`.claude/plans/001-baseline/`, write-up `.claude/docs/09-live-edit-lazy.md`)
+- [ ] 2 Server-safe tinaField (not run: stop rule)
+- [ ] 3 Blocks on the server (not run: stop rule)
+- [ ] 4 Edit-state wrapper (not run: stop rule)
+- [ ] 5 Split the three views (not run: stop rule)
+- [ ] 6 Checks (not run: stop rule)
+- [ ] 7 Docs (not run: stop rule)
 
 Decisions taken by the rules:
 
+- Stop rule (Decision rules, row 1): home removable JS ~6.2 KB brotli by the plan's definition (Tina chunk 3,295 B + view/BlocksRenderer/non-browser blocks ~2,860 B), ~9.9 KB counting `cms/*` services, Pagination and Breadcrumb too. Under 15 KB, so the run stopped after step 1. Bytes split per source file via `source-map-explorer`, scaled to each chunk's brotli size.
+- macOS has no `timeout`/`gtimeout`: the outer caps used `perl -e 'alarm N; exec @ARGV'` plus the tool's own timeout instead. Nothing hit a cap.
+
 Skipped:
 
+- Steps 2-7, by the stop rule.
+
 Left for the owner:
+
+- Home mobile Lighthouse (local): TBT 679 ms, almost all of it one 757 ms "Unattributable" long task (probably video/image decode and layout), not app JS. Worth its own look if TBT matters.
+- Home HTML is ~217 KB raw, partly the page data sent twice (HTML + RSC props). Not covered by this plan's stop rule.
 
 ## End
 
