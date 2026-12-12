@@ -1,4 +1,5 @@
 import type { TinaField } from "tinacms";
+import { validateMediaPath } from "@/cms/collection/media-path.validate";
 
 /**
  * Extra media grid shown on a detail page below the body — separate from
@@ -22,6 +23,7 @@ export function galleryField(): TinaField {
         type: "image",
         name: "media",
         label: "Image or Video",
+        ui: { validate: validateMediaPath },
         required: true,
         description: "Tina's image field accepts any file — set a video (.mp4) to show it muted/looped.",
       },

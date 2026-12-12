@@ -1,4 +1,5 @@
 import type { Collection } from "tinacms";
+import { validateMediaPath } from "@/cms/collection/media-path.validate";
 import { seoField } from "@/cms/seo";
 
 export const siteSettingsCollection: Collection = {
@@ -24,6 +25,7 @@ export const siteSettingsCollection: Collection = {
       type: "image",
       name: "logo",
       label: "Logo",
+      ui: { validate: validateMediaPath },
     },
     {
       type: "string",
@@ -34,6 +36,7 @@ export const siteSettingsCollection: Collection = {
       type: "image",
       name: "favicon",
       label: "Favicon",
+      ui: { validate: validateMediaPath },
     },
     seoField("defaultSeo", "Default SEO"),
     {

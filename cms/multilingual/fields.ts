@@ -1,4 +1,5 @@
 import type { TinaField } from "tinacms";
+import { validateMediaPath } from "@/cms/collection/media-path.validate";
 
 /**
  * Repeatable `{ key, values }` list — the closest real Tina UI to a
@@ -78,6 +79,7 @@ export function switcherConfigField(locales: readonly string[]): TinaField {
         type: "image",
         name: "flag",
         label: "Flag Image (optional)",
+        ui: { validate: validateMediaPath },
       },
     ],
   } as TinaField;

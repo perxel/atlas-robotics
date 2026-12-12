@@ -1,4 +1,5 @@
 import type { TinaField } from "tinacms";
+import { validateMediaPath } from "@/cms/collection/media-path.validate";
 
 /**
  * Reusable SEO object field, added to every page-representing collection
@@ -29,6 +30,7 @@ export function seoField(name = "seo", label = "SEO"): TinaField {
         type: "image",
         name: "ogImage",
         label: "Cover Media (Image or Video)",
+        ui: { validate: validateMediaPath },
         description:
           "Used as the card/hero cover and the social-share image. Tina's image field accepts any file — set a video (.mp4) here and it plays muted/looped instead of a still image.",
       },

@@ -1,4 +1,5 @@
 import type { Template } from "tinacms";
+import { validateMediaPath } from "@/cms/collection/media-path.validate";
 
 // No `heading` field: the page's own title (rendered by PageView above the
 // blocks) already covers that for a page like Contact. (A `heading` field
@@ -67,6 +68,7 @@ export const contactFormTemplate: Template = {
       type: "image",
       name: "media",
       label: "Side Image or Video",
+      ui: { validate: validateMediaPath },
       description:
         "Optional. Shown beside the form (left on desktop, above it on mobile). Tina's image field accepts any file — set a video (.mp4) to autoplay it muted/looped. Leave blank to render the form alone, centered.",
     },

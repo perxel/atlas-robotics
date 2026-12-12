@@ -1,4 +1,5 @@
 import type { Template } from "tinacms";
+import { validateMediaPath } from "@/cms/collection/media-path.validate";
 
 export const mediaGalleryTemplate: Template = {
   name: "mediaGallery",
@@ -19,6 +20,7 @@ export const mediaGalleryTemplate: Template = {
           type: "image",
           name: "media",
           label: "Image or Video",
+          ui: { validate: validateMediaPath },
           description:
             "Tina's image field accepts any file — set a video (.mp4) to autoplay it muted/looped. A slide with no media set is skipped on render (see MediaGalleryBlock.tsx's items filter).",
         },
