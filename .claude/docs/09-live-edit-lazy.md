@@ -58,12 +58,24 @@ The rest of the 164.5 KB is Next.js and React (`846`, `2528dbef`, polyfills, abo
 | LCP | 3.14 s |
 | FCP | 0.95 s |
 
-Almost all of the TBT is one 757 ms long task that Lighthouse can't tie to any script
-("Unattributable"). In bootup-time, only Next's own chunk `846` (97 ms of scripting) and the
-document itself show up. The Tina and blocks chunks are under the audit's reporting
-threshold. So taking the live-edit code off visitors' pages would not move TBT in a way
-anyone could measure. Whatever is behind that long task (probably decoding and layout
-for the homepage's videos and images) is a separate question.
+In bootup-time, only Next's own chunk `846` (97 ms of scripting) and the document itself
+show up. The Tina and blocks chunks are under the audit's reporting threshold. So taking
+the live-edit code off visitors' pages would not move TBT in a way anyone could measure.
+
+**That run's TBT was noise.** Almost all of it was one 757 ms long task that Lighthouse
+couldn't tie to any script ("Unattributable"). Seven more runs the same day, on a fresh
+build of the same commit, didn't reproduce it:
+
+| Runs | Performance | TBT | Long tasks | LCP |
+| --- | ---: | ---: | --- | ---: |
+| 1 | — | 8.5 ms | 67 ms (`846`, Next.js) + 51 ms unattributable | — |
+| 6 | 95 | 0 ms | none | 2.97 s |
+
+Lighthouse's default mobile mode simulates a 4× slower CPU by scaling the timings it
+observes on the host. One ~190 ms stall on this Mac (other processes, the GraphQL dev
+server next to `next start`) becomes 757 ms in the report. Nothing on the home page
+causes a long task, and a single local Lighthouse run isn't evidence of one. Run several
+times, or check the live site with PageSpeed Insights, before acting on a long task.
 
 ## Why it's small
 

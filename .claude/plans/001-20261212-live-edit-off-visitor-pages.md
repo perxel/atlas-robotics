@@ -103,7 +103,7 @@ Skipped:
 
 Left for the owner:
 
-- Home mobile Lighthouse (local): TBT 679 ms, almost all of it one 757 ms "Unattributable" long task (probably video/image decode and layout), not app JS. Worth its own look if TBT matters.
+- ~~Home mobile Lighthouse (local): TBT 679 ms, almost all of it one 757 ms "Unattributable" long task.~~ Checked 2026-12-12: noise from the host, not reproduced in 7 more runs (TBT 0-8.5 ms, score 95). See `.claude/docs/09-live-edit-lazy.md`.
 - Home HTML is ~217 KB raw, partly the page data sent twice (HTML + RSC props). Not covered by this plan's stop rule.
 
 ## End
