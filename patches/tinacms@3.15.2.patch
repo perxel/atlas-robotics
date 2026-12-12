@@ -1,0 +1,36 @@
+diff --git a/dist/index.js b/dist/index.js
+index 5732f6c1346ba34aacafda80b0b7aa80255ee646..c8971e321919aaba9f6e6df72a5f24cddd2c3d14 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -7495,16 +7495,21 @@ const Item = ({
+   const removeItem = React.useCallback(() => {
+     tinaForm.mutators.remove(field.name, index);
+   }, [tinaForm, field, index]);
+-  const fields = [
+-    {
+-      type: field.type,
+-      list: field.list,
+-      parentTypename: field.parentTypename,
+-      ...field.field,
+-      label: false,
+-      name: `${field.name}.${index}`
+-    }
+-  ];
++  const fields = React.useMemo(
++    () => [
++      {
++        type: field.type,
++        list: field.list,
++        parentTypename: field.parentTypename,
++        ...field.field,
++        label: false,
++        name: `${field.name}.${index}`
++      }
++    ],
++    // A new item field on every render re-runs InnerField's setFieldData effect; while the form
++    // has an error that re-renders this list again, without end ("Maximum update depth exceeded").
++    [field.type, field.list, field.parentTypename, field.field, field.name, index]
++  );
+   return /* @__PURE__ */ React.createElement(Draggable, { draggableId: `${field.name}.${index}`, index }, (provider, snapshot) => /* @__PURE__ */ React.createElement(ItemHeader, { provider, isDragging: snapshot.isDragging, ...p }, /* @__PURE__ */ React.createElement(
+     DragHandle,
+     {
