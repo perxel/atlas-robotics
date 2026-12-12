@@ -8,16 +8,24 @@ media). Read this before extending it for a new client project.
 
 ## Locales — single source of truth
 
-`lib/i18n.ts` is the only place that defines which locales exist and which one
-is default:
+`lib/registry.ts` is the only place that defines which locales exist and which
+one is default (it also holds each collection's/taxonomy's URL shape — see
+"Collection-backed listing pages" below). It is deliberately free of Tina/Node
+imports so it is safe in edge middleware and in "use client" bundles:
 
 ```ts
-export const locales = ["vi", "en"] as const;
-export const defaultLocale: Locale = "vi";
+export const locales = ["vi", "en", "zh"] as const;
+export const defaultLocale: Locale = "en";
 ```
 
+`CMSMultilingual` (same file, a `MultilingualService` from
+`cms/multilingual/`) is built from those two and also carries
+`enabledLocales`: trimming it hides a locale from the sitemap, hreflang, the
+switcher and the dashboards without deleting its content, and `middleware.ts`
+redirects a disabled locale's URLs to `/`.
+
 The default locale is served **unprefixed** at `/` (e.g. `/products`); every
-other locale is served under its own prefix (e.g. `/en/products`). This is
+other locale is served under its own prefix (e.g. `/vi/san-pham`). This is
 handled by `middleware.ts`.
 
 **Note on the file name:** Next.js 16 renamed `middleware.ts` → `proxy.ts`
@@ -43,10 +51,17 @@ opennextjs-cloudflare ships Node.js middleware support.
   never a duplicate URL for the same page)
 - `/<otherLocale>/...` → passed through as-is
 
-To reuse this on a new project: edit `locales`/`defaultLocale` in
-`lib/i18n.ts` and nothing else — no other file hardcodes a locale string.
-Build every internal link with `localePath(locale, "/some/path")` from that
-same file, never a hand-built `` `/${locale}/...` `` string.
+To reuse this on a new project: edit `locales`/`defaultLocale` (and the
+per-locale `locales`/`urlSegment` maps in `collectionPathConfig`/
+`taxonomyPathConfig`, plus `localeLabels`) in `lib/registry.ts`. Build every
+internal link with `CMSMultilingual.localePath(locale, "/some/path")` (or
+`CMSCollection.getCollectionPath(...)` for a collection route), never a
+hand-built `` `/${locale}/...` `` string. The old claim here that no other
+file hardcodes a locale string is no longer true after the `cms/` refactor:
+the nav, footer and dictionary content use per-locale `{ en, vi, zh }`
+shapes, and `next.config.ts` has the translated-segment redirect/rewrite
+pairs for `vi` — adding a locale means touching those too (confirmed by
+reading the code).
 
 ## Translate everything, not just CMS content
 
@@ -57,11 +72,22 @@ Two separate things need translating, easy to forget the second one:
    locale under each collection.
 2. **UI chrome** — page headings, button labels, empty states, aria-labels,
    form status messages. None of this lives in Tina; it lives in
-   `lib/dictionary.ts`, one `Dictionary` object per locale. Every page/component
-   that renders user-facing text pulls it from `getDictionary(locale)` — never
-   hardcode an English string directly in JSX. When adding a new page or
-   component, add its strings to `Dictionary` for **every** locale in the same
-   change, not just the one you're looking at.
+   `CMSDictionary` (`DictionaryService`,
+   `cms/multilingual/DictionaryService.ts`) — a source-text → translation
+   lookup, not a per-locale object: the English source string is the key, and
+   the translations are editor-managed entries in the `multilingual` Tina
+   document (`content/multilingual/index.json`, `entries[]` with one value per
+   locale; schema `tina/collections/site-multilingual.schema.tsx`). A server
+   component does `const t = await CMSDictionary.load(locale)` and writes
+   `t("Home")`; a client subtree receives `await CMSDictionary.loadMap(locale)`
+   as a plain `uiDictionary` prop and calls `translateText(uiDictionary,
+   "Home")` (`cms/multilingual/translate-text.ts`). A string with no entry for
+   a locale falls through to the source text. So never hardcode a
+   user-facing string outside `t()`/`translateText()`, and when adding a page
+   or component add its entry for **every** locale in the same change, not
+   just the one you're looking at (the translation dashboard in the dev-only
+   admin lists what's missing). The old `lib/dictionary.ts` /
+   `getDictionary(locale)` / `Dictionary` object no longer exist.
 
 ## Theme
 
@@ -83,8 +109,15 @@ else, use the semantic utility classes (`bg-surface`, `text-muted-foreground`,
   file; `tina/config.ts` only imports and composes them into the
   `collections` array passed to `defineConfig`. Shared field helpers
   (`seoField()`, `draftField()`, `slugField()`/`slugLifecycleGuard()`,
-  `defineTaxonomy()`/`taxonomyField()` — see "Taxonomies" below) live under
-  `tina/collections/shared-fields/`, one `<name>.schema.tsx` per helper.
+  `defineTaxonomy()`/`taxonomyField()` — see "Taxonomies" below) no longer
+  live under `tina/collections/shared-fields/` (that folder is gone): they
+  are part of the `cms/` framework — `cms/seo/field.ts`,
+  `cms/collection/draft.field.ts`, `cms/slug/` (`field.ts`,
+  `slug-lifecycle-guard.ts`), `cms/taxonomy/` (`define-taxonomy.ts`,
+  `taxonomy.field.ts`) — and `blog`, `products` and `pages` are built with
+  `defineContentCollection()` (`cms/define-content-collection.ts`), which
+  wires the standard fields, `ui.router` and `beforeSubmit` hooks in one
+  place.
   Block templates live next to their render component as
   `components/blocks/<Name>.template.tsx`. This follows Tina's own
   naming-conventions guide (https://tina.io/docs/guides/naming-conventions)
@@ -102,9 +135,12 @@ else, use the semantic utility classes (`bg-surface`, `text-muted-foreground`,
 - Media is repo-based (`media.tina` in the config, `publicFolder: "public"`,
   `mediaRoot: "uploads"`) — uploads land in `public/uploads`, not an external
   provider. Tina's `image` field type accepts any file (PDFs included).
-- Global/singleton documents (site settings, nav, footer) are list collections
-  with exactly one file per locale and `ui.global: true` — not a true Tina
-  "singleton" primitive.
+- Global/singleton documents (site settings, nav, footer, multilingual) are
+  list collections with `ui.global: true` — not a true Tina "singleton"
+  primitive. `siteSettings` and `footer` have one file per locale
+  (`content/site-settings/<locale>.json`, `content/footer/<locale>.json`);
+  `nav` and `multilingual` are a single `index.json` holding every locale's
+  values inside it (confirmed by reading the code and `content/`).
 - Admin UI is served at `/admin/index.html`, generated automatically by the
   `tinacms` CLI wrapper — no app route needed for it.
 - `pnpm dev` → `tinacms dev --noTelemetry -c "next dev"`. No Tina Cloud
@@ -135,12 +171,18 @@ page, in a split preview pane) needs three pieces per collection:
    `slug` field.** `useTina()` needs the raw `{ data, query, variables }`
    shape a `client.queries.<name>(relativePath)` single-doc call returns — a
    `*Connection` (list) query result won't work. Get there in two steps, as
-   `getBlogPostQuery`/`getPageQuery` (`lib/tina-content.ts`) do: a
-   `*Connection` query filtered by `slug` (and `draft`) to find the matching
-   document's `relativePath`, then the single-doc fetch by that path. Wrap
-   the whole thing in React's `cache()` so `generateMetadata` and the page
-   component share one request.
-2. **`ui.router` on the collection** (in its `tina/collections/<name>.schema.tsx`), so the admin's
+   `getBlogPostQuery`/`getProductQuery`/`getPageQuery` (`lib/cms-server.ts`) do:
+   find the matching document's `relativePath` by `slug` (for `blog`/
+   `products` that is `CMSCollection.getCollectionItem` →
+   `cms/collection/internal/resolve-by-slug.ts`, which filters the
+   collection's connection edges in code by locale, slug and draft; for
+   `pages` it is `CMSPages.getBySlug`, a `pagesConnection` query filtered
+   by `slug` and `draft` in GraphQL), then the single-doc fetch by that
+   path. Each is wrapped in React's `cache()` so `generateMetadata` and the
+   page component share one request.
+2. **`ui.router` on the collection** (set by `defineContentCollection()` in
+   `cms/define-content-collection.ts`, fed by each collection's
+   `tina/collections/<name>.schema.tsx`), so the admin's
    preview pane knows which URL a document maps to. Derive it from
    `document._sys.breadcrumbs` (filename), never a custom field like
    `slug` — `document` in this callback is typed with only `_sys`, and that
@@ -154,8 +196,8 @@ page, in a split preview pane) needs three pieces per collection:
    when filename === slug (true for this repo's seed content); if an
    editor's `slug` field diverges from the filename, this link can point at
    the wrong preview URL — the live site's actual routing is unaffected,
-   since page rendering resolves the `slug` field via a GraphQL query
-   (`lib/tina-content.ts`), not this router.
+   since page rendering resolves the `slug` field via a query
+   (`lib/cms-server.ts`), not this router.
 3. **A client component calling `useTina()` + `tinaField()`**
    (`components/blog/BlogPostView.tsx`, `components/pages/PageView.tsx`)
    that the server page passes `{query, variables, data}` into.
@@ -194,19 +236,24 @@ for high-traffic editorial content, not for rarely-touched config.
 
 Any collection where a document's URL is driven by an editable `slug`
 field (not by whatever Tina named the underlying file) uses two paired
-helpers from `tina/collections/shared-fields/slug.schema.tsx`:
+helpers from `cms/slug/` (`field.ts`, `slug-lifecycle-guard.ts`; both are
+re-exported from `@/cms/slug`):
 
 - **`slugField({ reserved? })`** — the field itself. `reserved` is an
   optional `Set<string>` of words that can't be used (see "Pages collection"
   below); omit it for collections that don't need one (`blog` posts live
   under `/blog/`, so they can't collide with a root-level page slug).
-- **`slugLifecycleGuard(collectionName)`** — a `ui.beforeSubmit` hook doing
-  two things: (1) blocks saving a document whose `slug` is already used by
-  another document in the same collection *and locale* (the same slug
-  validly exists in both `en/` and `vi/` — those are different URLs); (2)
-  for the `pages` collection only, blocks changing `slug` at all on a
-  filename listed in `lockedSlugFilenames` (`lib/pages-config.ts` — see
-  "Collection-backed listing pages" below). Verified against
+- **`slugLifecycleGuard(collectionName, { lockedFilenames? })`** — a
+  `ui.beforeSubmit` hook (composed with the other hooks through
+  `composeBeforeSubmit`, `cms/tina-hooks.ts`) doing two things: (1) blocks
+  saving a document whose `slug` is already used by another document in the
+  same collection *and locale* (the same slug validly exists in both `en/`
+  and `vi/` — those are different URLs); (2) if `lockedFilenames` is passed
+  — only the `pages` collection passes it — blocks changing `slug` at all on
+  a filename in that set (`lockedSlugFilenames` in `lib/registry.ts` — see
+  "Collection-backed listing pages" below). `defineContentCollection()`
+  wires this in for every collection built with it, and `defineTaxonomy()`
+  does the same for taxonomies, so the call is rarely written by hand. Verified against
   `tinacms/dist/index.js` directly (not just docs, which don't say either
   way): `beforeSubmit` runs inside `handleSubmit`'s `try/catch`, and
   throwing there stops the write from ever reaching disk — Tina shows the
@@ -223,21 +270,23 @@ that. If a slug does change, add a redirect by hand at that point instead.
 silently breaks the moment a document's `slug` field doesn't match its
 actual filename — whichever document isn't literally named `<slug>.md`
 becomes an unreachable 404 with no error shown anywhere. So lookups
-(`lib/tina-content.ts`) resolve a slug by **querying the `slug` field**
-(`getBlogPostQuery`/`getPageQuery`: a filtered `*Connection` query first to
-find the matching document's `relativePath`, then a single-doc fetch) and
+(`lib/cms-server.ts`) resolve a slug by **matching the `slug` field**
+(`getBlogPostQuery`/`getProductQuery`/`getPageQuery`: find the matching
+document's `relativePath` first — see "Visual editing" above for how
+`blog`/`products` and `pages` each do that — then a single-doc fetch) and
 only then read the resolved document — never by assuming filename === slug.
 That's only safe because uniqueness is guaranteed at write time by the
 guard above.
 
-**The gate:** `assertSlugFieldsHaveGuard(collections)` runs at the bottom of
-`tina/config.ts` on every `dev`/`build` — if any collection has a field
+**The gate:** `assertSlugFieldsHaveGuard(collections)` runs in
+`tina/config.ts` (just before `defineConfig`) on every `dev`/`build` — if any collection has a field
 named `slug` but no `ui.beforeSubmit`, it throws immediately with the
 offending collection's name. Adding a new routable collection *without*
 wiring the guard fails the build loudly rather than shipping a latent
-404 bug. Use `slugField()` +
-`beforeSubmit: slugLifecycleGuard("name")` together on every new collection
-that needs an editable slug.
+404 bug (`cms/slug/assert-slug-fields-have-guard.ts`). Use `slugField()` +
+`beforeSubmit: composeBeforeSubmit([slugLifecycleGuard("name"), ...])`
+together on every new collection that needs an editable slug, or just
+`defineContentCollection()`/`defineTaxonomy()`, which do it for you.
 
 **Real limitation, not fully closed:** `beforeSubmit` only runs when a
 document is saved *through Tina's admin form*. A document created by a
@@ -249,19 +298,25 @@ proof the guard works, only that nothing violated it.
 
 ## Drafts
 
-`draftField()` (`tina/collections/shared-fields/draft.schema.tsx`) is a plain, unenforced boolean —
+`draftField()` (`cms/collection/draft.field.ts`) is a plain, unenforced boolean —
 Tina docs are explicit that draft fields aren't special, application code
 is responsible for filtering: https://tina.io/docs/drafts/drafts-fields.
 Applied to `products`, `blog`, and `pages` (collections whose documents are
 individually publishable); not on the `site-settings`/`nav`/`footer`
 singletons, which aren't individually publishable content at all.
 
-- **Listing queries** filter it at the GraphQL level: `filter: { draft: { eq: false } } }`
-  on every `*Connection` call in `lib/tina-content.ts`.
-- **Single-document lookups** (`getBlogPostQuery`/`getPageQuery`, see
-  above) apply the same `draft: { eq: false }` filter during the
-  slug-resolution step — a draft simply won't resolve to a `relativePath`,
-  so it 404s the same way a nonexistent slug would.
+- **Listing queries** no longer filter drafts in GraphQL for `blog`/
+  `products`: `lib/cms-server.ts`'s `collectionRegistry` sets
+  `draftFieldName: "draft"` and `CMSCollection.getCollectionItems()` drops
+  drafts in code (opt in to them with `includeDrafts`, which the admin
+  dashboards use). `pages` is the exception, still filtered in GraphQL:
+  `fetchConnection` in `lib/cms-server.ts` passes
+  `filter: { draft: { eq: false } }` (confirmed by reading the code).
+- **Single-document lookups** (`getBlogPostQuery`/`getProductQuery`/
+  `getPageQuery`, see above) apply the same draft filter during the
+  slug-resolution step (`resolveBySlug` for collections, the filtered
+  connection for `pages`) — a draft simply won't resolve to a
+  `relativePath`, so it 404s the same way a nonexistent slug would.
 - Every seed content file explicitly sets `draft: false` rather than
   omitting the field — this was a deliberate choice to avoid relying on
   how Tina's filter treats an *absent* field vs. an explicit `false`
@@ -277,13 +332,14 @@ singletons, which aren't individually publishable content at all.
 ## Taxonomies
 
 WordPress-style taxonomies (categories, tags, countries, ...) as a reusable
-Tina pattern, not a one-off field on `blog`. Two factories in
-`tina/collections/shared-fields/taxonomy.schema.tsx`:
+Tina pattern, not a one-off field on `blog`. Two factories in `cms/taxonomy/`
+(`define-taxonomy.ts` and `taxonomy.field.ts`, both re-exported from
+`@/cms/taxonomy`):
 
 - **`defineTaxonomy({ name, label })`** — registers a taxonomy as its own
   term-store collection (`title` + `slug`, uniqueness-guarded the same way
   as any other routable-slug collection — see "Routable slugs" above).
-  Two are registered: `categories` (`tina/collections/categories.schema.tsx`,
+  Two are registered: `categories` (`tina/collections/blog-categories.schema.tsx`,
   attached to `blog`) and `productCategories`
   (`tina/collections/product-categories.schema.tsx`, attached to
   `products`) — kept as separate taxonomies rather than shared, one row per
@@ -306,7 +362,8 @@ by reading that source, not just the docs, which don't mention `list` on
 `reference` at all). So `multiple: true` instead wraps each term in a
 repeatable `object` item (`{ term: <reference> }`) — the exact pattern
 already used for every other repeatable field in this schema
-(`socialLinks`, footer `columns`, `attributes`) — verified live in the
+(`socialLinks`, footer `columns`; an earlier product `attributes` field no
+longer exists) — verified live in the
 admin (drag, edit, delete, add all work; the collapsed item label falls
 back to the reference's filename since `itemProps` only sees raw form
 values, not resolved query data). That's why a multi-term field resolves
@@ -318,35 +375,46 @@ such limitation and stays a plain `reference` field.
 **Frontend wiring** is generic across taxonomies rather than per-taxonomy
 bespoke code:
 
-- `lib/taxonomies.ts` — a registry, one row per (content collection ×
-  taxonomy) attachment: `{ collection, taxonomy, urlSegment, fieldName }`.
-  Adding "countries" to `blog` later is one row here plus the schema
-  change, no new route file.
-- `filterByTaxonomyTerm(entries, fieldName, termSlug)` in
-  `lib/tina-content.ts` — a generic post-query filter. Filters in
+- `taxonomyPathConfig` in `lib/registry.ts` (replaces the old
+  `lib/taxonomies.ts`) — one entry per taxonomy, with its `attachments`
+  (one row per content collection it is attached to:
+  `{ fieldName, urlSegment per locale }`) and `archiveTitleShape`. It has a
+  browser-safe twin, `CMSTaxonomy` (`TaxonomyService`, `cms/taxonomy/`),
+  built in the same file; the server-side one in `lib/cms-server.ts`
+  (`taxonomyRegistry`) adds `fetchTerms`. Adding "countries" to `blog`
+  later is one entry/attachment there plus the schema change, no new
+  route file.
+- `filterByTerm(entries, fieldName, termSlug)`
+  (`cms/taxonomy/internal/filter-by-term.ts`, reached through
+  `CMSTaxonomy.getItemsByTerm()`/`filterBySlug()`) replaces
+  `filterByTaxonomyTerm` — still a generic post-query filter. It filters in
   application code rather than a GraphQL `filter` clause, same as every
-  other listing query in this file, since nested list-object filter
-  semantics on a taxonomy field aren't worth relying on unverified.
+  other listing query, since nested list-object filter semantics on a
+  taxonomy field aren't worth relying on unverified.
 - `app/[locale]/blog/[slug]/[term]/page.tsx` and
-  `app/[locale]/products/[slug]/[term]/page.tsx` — the generic archive
+  `app/[locale]/products/[slug]/[term]/page.tsx` (each with an
+  `archive.tsx` doing the shared data/metadata work, and a
+  `page/[pageNum]/page.tsx` for page 2+) — the generic archive
   route for a taxonomy attached to `blog` and to `products`, respectively.
   Each folder is named `[slug]`, not `[taxonomy]`, only because Next.js
   requires every dynamic segment at the same route level to share one
   parameter name, and each level already has `[slug]` from its sibling
   detail route (`.../[slug]/page.tsx`) — confirmed live: naming it
   `[taxonomy]` instead broke the whole app with "You cannot use different
-  slug names for the same dynamic path ('slug' !== 'taxonomy')". Each
-  route's `resolveTerm()` is the one piece that isn't fully generic: it has
-  a hardcoded case for its one taxonomy (`"categories"` /
-  `"productCategories"`) because Tina's generated client is per-collection
-  typed (`client.queries.categoriesConnection` /
-  `client.queries.productCategoriesConnection`), so a new taxonomy needs a
-  matching branch there, not just a registry row.
+  slug names for the same dynamic path ('slug' !== 'taxonomy')". The old
+  per-route `resolveTerm()` with a hardcoded case per taxonomy is gone: the
+  archive now resolves the term through `CMSTaxonomy.resolveUrlSegment()` +
+  `CMSTaxonomy.getTerm()`. The one piece that still isn't generic is the
+  typed fetch, because Tina's generated client is per-collection
+  (`client.queries.categoriesConnection` /
+  `client.queries.productCategoriesConnection`): a new taxonomy needs its
+  own `fetchTerms` entry in `taxonomyRegistry` in `lib/cms-server.ts`, not
+  just a registry row in `lib/registry.ts`.
 
 **`blog` and `products` each have one taxonomy attached.** Attaching a
 taxonomy to a third content collection needs that collection's own archive
 route file too, since Next.js routes are physical per top-level path — the
-registry and `filterByTaxonomyTerm` are already collection-agnostic; only
+registry and `filterByTerm` are already collection-agnostic; only
 the route file isn't.
 
 ## Pages collection & block-based editing
@@ -365,13 +433,15 @@ the switch — nothing else changes.
 `app/[locale]/[slug]/page.tsx` — *not* a nested `/pages/<slug>`. This is
 deliberate: it's what lets a client who's allowed to create pages publish
 one live with no code deploy. It does not conflict with the dedicated
-routes (`/blog`, `/products`, `/contact`, and `/blog/[slug]`/`/products/[slug]`
-for detail pages) — verified empirically, not just reasoned about: Next.js
+routes (`/blog`, `/products`, and `/blog/[slug]`/`/products/[slug]` for
+detail pages; `/contact` used to be one too, but is now a `pages` document —
+see "Migrating" below) — verified empirically, not just reasoned about: Next.js
 always resolves a literal folder over a same-level dynamic sibling, so
 `/blog` hits `app/[locale]/blog/page.tsx` and never falls through to the
-catch-all as long as that literal route exists. `lib/pages-config.ts`'s
-`reservedSlugs` set (enforced via `slugField({ reserved: reservedSlugs })`
-on `pages`) is deliberately small now (just `"admin"`, `"api"`) — `blog`
+catch-all as long as that literal route exists. The `reservedSlugs` set
+(`lib/registry.ts`; the old `lib/pages-config.ts` no longer exists),
+enforced via `slugField({ reserved: reservedSlugs })` on `pages`, is
+deliberately small now (just `"admin"`, `"api"`) — `blog`
 and `products` used to be reserved words here too, but they're not
 generic collisions anymore, they're the exact slugs the locked listing-page
 documents legitimately use (see "Collection-backed listing pages" below),
@@ -383,8 +453,10 @@ For a client who should only edit existing pages, flip it to `false`; this
 is the one-line, per-client toggle mentioned in the field's own comment in
 `tina/collections/pages.schema.tsx`.
 
-**Block editing on/off per page, in code:** `lib/pages-config.ts`'s
-`blocksDisabledSlugs` — a developer-only override, not exposed to editors.
+**Block editing on/off per page, in code:** `blocksDisabledSlugs`
+(`lib/registry.ts`, read by `components/pages/PageView.tsx`) — a
+developer-only override, not exposed to editors. It is currently an empty
+set (the `"home"` entry is commented out).
 A listed slug always renders as a fixed layout (title + intro only),
 ignoring whatever's in its `blocks` field, regardless of what the admin
 shows. The schema itself doesn't change per document; only the frontend's
@@ -430,39 +502,52 @@ Uniqueness (so no second document can also claim `"home"`) is guaranteed by
 
 ## Collection-backed listing pages, locked slugs & cross-locale linking
 
-`lib/collection-slugs.ts` is the single source of truth for `blog` and
+`collectionPathConfig` in `lib/registry.ts` (replaces the old
+`lib/collection-slugs.ts`; `CMSCollection` is the `CollectionService` built
+from it) is the single source of truth for `blog` and
 `products` — the two collections with their own dedicated route folders
 (listing, detail, taxonomy archive) rather than a `pages` document, because
 they have children a `pages` document can't (see the content-only migration
 note above). Two things per collection, both code-level because they
 concern the physical route, not CMS content:
 
-- **`locales`** — the per-locale URL segment, e.g. `{ en: "blog", vi: "tin-tuc" }`.
+- **`locales`** — the per-locale URL segment, e.g. `{ en: "blog", vi: "tin-tuc", zh: "blog" }`.
   A `pages` document gets a translated URL for free via its own per-locale
   `slug` field; these can't, since their segment is a literal folder name.
   Adding a locale here needs a matching redirect+rewrite pair in
   `next.config.ts` (only for non-default locales — the default locale's
   segment already matches the physical folder name verbatim) so the
   translated segment resolves and the untranslated one 308s to it.
-  `collectionPath(locale, key, rest?)` is the one place allowed to spell
-  out `"/blog"`/`"/products"` as a literal string — every link builder goes
-  through it, the `resolveTerm`/breadcrumb/CTA code included.
+  `CMSCollection.getCollectionPath({ collectionName, lang, rest? })`
+  (`cms/collection/internal/collection-path.ts`; replaces
+  `collectionPath(locale, key, rest?)`) is the one place that turns a
+  collection into a path — every link builder goes through it, the
+  archive/breadcrumb/CTA code included. The segment strings themselves are
+  spelled out only in `collectionPathConfig` (and in `next.config.ts`'s
+  redirect/rewrite pairs, which hardcode `/vi/blog` ↔ `/vi/tin-tuc` and
+  `/vi/products` ↔ `/vi/san-pham`; `zh` reuses the English segments, so it
+  needs none).
 - **`listingPageFilename`** — the `pages` document (matched by filename,
   same in every locale) backing that collection's listing page, e.g.
-  `content/pages/en/blog.md` + `content/pages/vi/blog.md`, each with a
-  `BlogListingBlock` doing the actual rendering.
+  `content/pages/en/blog.md` + `content/pages/vi/blog.md` (+ `zh`), each
+  with a `BlogListingBlock` doing the actual rendering (`products.md` /
+  `ProductListingBlock` likewise).
 
-**Locked slugs:** `lib/pages-config.ts`'s `lockedSlugFilenames` — `home`
-plus every collection's `listingPageFilename`, derived from the registry
+**Locked slugs:** `lockedSlugFilenames` in `lib/registry.ts` (replaces
+`lib/pages-config.ts`) — `home`, `404` (the not-found page's content,
+`content/pages/<locale>/404.md`, read by `app/[locale]/not-found.tsx`; it
+was added after this section was first written) plus every collection's
+`listingPageFilename`, derived from the registry
 above rather than hand-duplicated. `slugLifecycleGuard` (see "Routable
 slugs") refuses to save a `slug` change on any `pages` document whose
 *filename* is in this set. This isn't the same kind of protection
 `reservedSlugs` gives everyone else: `blog`/`tin-tuc` aren't forbidden
 words here, they're precisely the slug the locked document is supposed to
-hold — the real public URL is owned by `collectionSlugs` above and never
+hold — the real public URL is owned by `collectionPathConfig` above and never
 reads this document's `slug` field at all, so letting an editor "change"
 it would silently do nothing except lie about what the URL actually is.
-**Also don't delete these three documents** — nothing enforces that: Tina
+**Also don't delete these documents** (`home`, `404`, and one listing page
+per collection, in every locale) — nothing enforces that: Tina
 has no per-document delete-protection hook the way it has `beforeSubmit`
 for saves (`allowedActions.delete` is collection-wide, all-or-nothing, and
 would break `pages` being freely creatable/deletable for everything else),
@@ -470,7 +555,8 @@ so this is a documented convention, not a hard guarantee.
 
 **Cross-locale linking is by filename, not by slug or by a translation-key
 field.** Two locale documents are "the same page" purely because they share
-a filename (`content/pages/en/about.md` / `content/pages/vi/about.md`) —
+a filename (`content/pages/en/about.md` / `content/pages/vi/about.md`, and
+`zh`) —
 nothing else pairs them, and their `slug` fields can (and for `about`, do)
 genuinely diverge (`about` / `ve-chung-toi`). This is why filenames are
 **set once at creation and never renamed** — renaming breaks the pairing
@@ -478,17 +564,31 @@ genuinely diverge (`about` / `ve-chung-toi`). This is why filenames are
 approach won over a dedicated `translationKey` field: it reuses data that
 already has to exist (the filename) instead of asking editors to
 hand-maintain a second identifier in parallel with it.
-- `getPageAlternates(filename)` (`lib/tina-content.ts`) — the actual
-  cross-locale lookup: given a filename, finds the matching document in
-  every locale and reads each one's own `slug` to build its real URL.
-  Wrapped in `cache()`.
-- `resolveLocaleAlternates(locale, pathname)` (`lib/locale-alternates.ts`)
+- `CMSPages.getAlternates(filename)` (`PagesService`, `cms/pages/PagesService.ts`;
+  this is what the old `getPageAlternates` in `lib/tina-content.ts` became —
+  `LocaleAlternatesService` still calls it under that dependency name) —
+  the actual cross-locale lookup: given a filename, finds the matching
+  document in every locale and reads each one's own `slug` to build its
+  real URL. Its connection fetch (`fetchConnection` in `lib/cms-server.ts`)
+  is wrapped in `cache()`.
+- `resolveLocaleAlternates(locale, pathname)` (`lib/cms-server.ts`, a
+  `cache()`-wrapped `CMSLocaleAlternates.resolve()` from
+  `cms/locale-alternates.ts`; `lib/locale-alternates.ts` no longer exists)
   — the single function both hreflang and the language switcher call.
-  Branches on whether the path is a known `collectionSlugs` route (pure
-  string transform, since an individual post's/product's own slug is
-  assumed identical across locales by convention) or a `pages` slug (a real
-  `getPageAlternates` lookup, since those can diverge). Used by
-  `buildAlternates` (`lib/seo.ts`, for `<link rel="alternate" hreflang>`)
+  It branches, in order: the home path; a taxonomy archive (a real
+  `getTermAlternates` lookup, since a term's slug can differ per locale);
+  a collection's listing page (an existence check against the locked
+  listing `pages` document, URL built from `collectionPathConfig`); a
+  collection detail page (a real cross-locale lookup,
+  `CMSCollection.getCollectionAlternates` — the old assumption that a
+  post's/product's slug is identical across locales, handled by a pure
+  string transform, no longer holds for detail pages; an untranslated item
+  is simply omitted); the string transform
+  (`translateCollectionPath`) only for what's left under a collection
+  route; and otherwise a `pages` slug (`CMSPages.getAlternates`, since those
+  can diverge). Used by `CMSSeo.buildAlternates`/`buildMetadata`
+  (`cms/seo/SeoService.ts`, replaces `lib/seo.ts`, for
+  `<link rel="alternate" hreflang>`)
   and by `Header.tsx` (server-resolved, passed into `LanguageSwitcher` as a
   plain `{ locale: url }` map — the switcher itself has no logic left,
   it just renders whatever URL it's given). Before this, both hreflang and
@@ -506,8 +606,12 @@ used for the untranslated-collection-URL redirects above).
 
 **Sitemap** (`app/sitemap.ts`) walks every non-draft `pages`/`blog`/`products`
 document in every locale and builds each URL with the exact same helpers
-everything else uses (`resolvePagesDocumentUrl`, `collectionPath`) — no
-separate URL-building logic to keep in sync. `export const dynamic =
+everything else uses (`CMSCollection.resolvePagesDocumentUrl`,
+`CMSCollection.getCollectionPath`) — no separate URL-building logic to keep
+in sync. It reads pages through `CMSPages.getSeoIndex()` (skipping the
+`404` document) and loops `CMSCollection.getRegisteredCollectionNames()`
+rather than hardcoding `blog`/`products`; `app/llms.txt/route.ts` does the
+same. `export const dynamic =
 "force-dynamic"` for the same reason the rest of this app already renders
 every route dynamically (see "Production builds require Tina Cloud" under
 Known issues): a statically-generated sitemap would go stale the moment a
@@ -526,12 +630,16 @@ slug changes without a rebuild, defeating the point.
   hits the deployed site, on **any** host (this was first misdiagnosed as a
   Cloudflare-specific adapter bug; it isn't — a plain Node server or Vercel
   deploy would fail the exact same way). Symptoms are inconsistent and
-  actively misleading depending on which `lib/tina-content.ts` function is
-  involved: functions wrapped in try/catch (`getSiteSettings`,
-  `getPageQuery`) degrade to a clean Next.js not-found page; functions
-  without one (`getBlogPosts`, `getProducts`, and other `*Connection`
-  helpers in that file) throw uncaught and render `app/global-error.tsx`
-  ("Something went wrong"). It can even look like it works in local testing right after
+  actively misleading depending on which `lib/cms-server.ts` function (or
+  the `cms/` service behind it) is involved: functions that catch and
+  return null (`getSiteSettings` via `SingletonService.get()`,
+  `getPageQuery`, `getBlogPostQuery`/`getProductQuery`) degrade to a clean
+  Next.js not-found page; listing reads without a catch
+  (`CMSCollection.getCollectionItems()` for the blog/products listings,
+  which the old `getBlogPosts`/`getProducts` became, and the taxonomy term
+  reads) throw uncaught and render `app/global-error.tsx`
+  ("Something went wrong"). (Re-derived by reading the code after the
+  `cms/` refactor; the symptom itself was observed live before it.) It can even look like it works in local testing right after
   a build, because of a leftover on-disk query-result cache
   (`tina/__generated__/.cache/<timestamp>/`, gitignored, tied to that one
   build's absolute machine path) — that's a false positive from reusing the

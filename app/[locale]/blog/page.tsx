@@ -3,8 +3,8 @@ import { defaultLocale, CMSMultilingual } from "@/lib/registry";
 import { generateBlogMetadata, BlogListing } from "./listing";
 
 // The blog listing is a `pages` document too (fixed filename "blog", same
-// pattern as home's fixed "home" — see lib/cms-server.ts's
-// `listingPageFilename` and lib/pages-config.ts's lockedSlugFilenames),
+// pattern as home's fixed "home" — see lib/registry.ts's
+// `listingPageFilename` and `lockedSlugFilenames`),
 // rendered here rather than through the generic [slug] catch-all: this
 // physical route folder has to exist anyway for the nested
 // detail/taxonomy-archive/pagination routes (blog/[slug], blog/[slug]/[term],
